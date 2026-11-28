@@ -24,6 +24,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
+from core.secure_config import decode_config
 from PIL import Image, ImageDraw  # noqa: E402
 from scripts import build_apk as main_builder  # noqa: E402
 
@@ -131,7 +132,7 @@ def build(bootstrap_sdk: bool = False, embed_token: bool = False, clean: bool = 
         cfg = {}
         if cfg_file.is_file():
             try:
-                cfg = json.loads(cfg_file.read_text(encoding="utf-8-sig")) or {}
+                cfg = decode_config(json.loads(cfg_file.read_text(encoding="utf-8-sig"))) or {}
             except ValueError:
                 cfg = {}
         mac_addr = str(cfg.get("mac_address") or "").strip()

@@ -13,6 +13,18 @@ const IS_STANDALONE_APK = !!(
 );
 
 let _memoryToken = '';
+// Browser credentials survive reloads through HttpOnly cookies, not Web Storage.
+// Legacy saved values are read once for migration and then removed.
+try {
+  _memoryToken = sessionStorage.getItem('pc_token') || localStorage.getItem('pc_token') || '';
+  sessionStorage.removeItem('pc_token');
+  localStorage.removeItem('pc_token');
+} catch (e) {}
+function rememberAccessToken(token) {
+  _memoryToken = String(token || '');
+  try { sessionStorage.removeItem('pc_token'); localStorage.removeItem('pc_token'); } catch (e) {}
+}
+
 let _tokenExplicitlyCleared = false;
 let connMode = 'auto';
 let customHostUrl = '';
@@ -39,7 +51,7 @@ window._ticketExchangePromise = null;
     // must ask before changing saved server endpoints when credentials are already stored.
     let savedTok = '', savedLan = '', savedVpn = '', savedRelay = '', savedMac = '';
     try {
-      savedTok = localStorage.getItem('pc_token') || sessionStorage.getItem('pc_token') || '';
+      savedTok = _memoryToken || (!IS_STANDALONE_APK ? 'cookie-session' : '');
       savedLan = (localStorage.getItem('pc_lan_host') || '').replace(/\/+$/, '');
       savedVpn = (localStorage.getItem('pc_vpn_host') || '').replace(/\/+$/, '');
       savedRelay = (localStorage.getItem('pc_wol_relay') || '').replace(/\/+$/, '');
@@ -83,8 +95,8 @@ window._ticketExchangePromise = null;
     if (urlTok) {
       _memoryToken = urlTok;
       _tokenExplicitlyCleared = false;
-      try { sessionStorage.setItem('pc_token', urlTok); } catch(e){}
-      try { localStorage.setItem('pc_token', urlTok); } catch(e){}
+      rememberAccessToken(urlTok);
+      rememberAccessToken(urlTok);
       // QA R-10: no document.cookie from scripts - requests send X-Auth-Token, stream URLs ?token=,
       // and the login cookies are set by the server (HttpOnly, SameSite=Strict).
       params.delete('token');
@@ -128,8 +140,8 @@ window._ticketExchangePromise = null;
           const activeTok = (typeof data.session === 'string' && data.session.indexOf('pcs1_') === 0) ? data.session : data.token;
           _memoryToken = activeTok;
           _tokenExplicitlyCleared = false;
-          try { sessionStorage.setItem('pc_token', activeTok); } catch(e){}
-          try { localStorage.setItem('pc_token', activeTok); } catch(e){}
+          rememberAccessToken(activeTok);
+          rememberAccessToken(activeTok);
         }
       }).catch(() => {});
     }
@@ -472,8 +484,8 @@ function getToken(){
     const urlTok = (params.get('token') || '').trim();
     if (urlTok) {
       _memoryToken = urlTok;
-      try { sessionStorage.setItem('pc_token', urlTok); } catch(e){}
-      try { localStorage.setItem('pc_token', urlTok); } catch(e){}
+      rememberAccessToken(urlTok);
+      rememberAccessToken(urlTok);
       // Очищаем токен из адресной строки для безопасности и эстетики
       try {
         const cleanUrl = new URL(window.location.href);
@@ -574,7 +586,7 @@ async function submitLoginForm(){
     const res = await fetch(targetUrl, {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({password: pwd})
+      body: JSON.stringify({password: pwd, remember: !!(remCheck && remCheck.checked)})
     });
     const data = await res.json().catch(() => ({}));
     if (res.ok && data.ok){
@@ -583,14 +595,7 @@ async function submitLoginForm(){
       const tok = (typeof data.session === 'string' && data.session.indexOf('pcs1_') === 0) ? data.session : pwd;
       _memoryToken = tok;
       _tokenExplicitlyCleared = false;
-      try {
-        if (remCheck && remCheck.checked){
-          localStorage.setItem('pc_token', tok);
-        } else {
-          localStorage.removeItem('pc_token');
-        }
-        sessionStorage.setItem('pc_token', tok);
-      } catch(e){}
+      rememberAccessToken(tok);
       closeLoginModal();
       if (loginPromiseResolver){
         loginPromiseResolver(tok);
@@ -789,7 +794,7 @@ function renderConnModal(){
   if (vpnInp && !vpnInp.value) vpnInp.value = localStorage.getItem('pc_vpn_host') || DEFAULT_VPN_HOST;
   if (hostInp && !hostInp.value) hostInp.value = customHostUrl;
   if (macInp && !macInp.value) macInp.value = curMac;
-  if (tokenInp && !tokenInp.value) tokenInp.value = localStorage.getItem('pc_token') || DEFAULT_APP_TOKEN;
+  if (tokenInp && !tokenInp.value) tokenInp.value = getToken();
   if (relayInp && !relayInp.value) relayInp.value = localStorage.getItem('pc_wol_relay') || DEFAULT_WOL_RELAY;
 
   syncConnInputEyes();
@@ -957,10 +962,7 @@ function saveCustomConn(){
     if (tok){
       _memoryToken = tok;
       _tokenExplicitlyCleared = false;
-      try {
-        localStorage.setItem('pc_token', tok);
-        sessionStorage.setItem('pc_token', tok);
-      } catch(e){}
+      rememberAccessToken(tok);
     }
   }
   if (relayInp){

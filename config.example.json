@@ -1,6 +1,7 @@
 {
   "auto_network": true,
   "token": "CHANGE_ME_SECURE_PASSWORD",
+  "legacy_password_auth": false,
   "lan_ip": "192.168.1.10",
   "vpn_ip": "",
   "wol_relay_ip": "",

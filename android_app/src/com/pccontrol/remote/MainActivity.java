@@ -157,11 +157,7 @@ public class MainActivity extends Activity {
         win.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
 
         final SharedPreferences prefs = getSharedPreferences("pc_control", MODE_PRIVATE);
-        conn = new PcConn(new PcConn.Store() {
-            @Override public String get(String key) { return prefs.getString(key, null); }
-            @Override public void put(String key, String value) { prefs.edit().putString(key, value).apply(); }
-            @Override public void remove(String key) { prefs.edit().remove(key).apply(); }
-        }, loadBuildDefaults());
+        conn = new PcConn(new PcSecureStore(prefs), loadBuildDefaults());
         i18n = new PcI18n(PcI18n.resolve(conn.lang(), Locale.getDefault()));
         PcHttp.acceptLanguage = i18n.lang(); // QA T-1: server messages in the UI language
 

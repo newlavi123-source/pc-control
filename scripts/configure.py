@@ -6,6 +6,7 @@ Configures security token (password), LAN IP, Tailscale IP,
 Wake-on-LAN relay, and updates server and web client settings.
 """
 
+import getpass
 import json
 import os
 import re
@@ -16,6 +17,9 @@ import sys
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+from core.secure_config import decode_config, CredentialStorageError
 CONFIG_FILE = BASE_DIR / "config.json"
 
 
@@ -80,8 +84,10 @@ def load_config():
     if CONFIG_FILE.exists():
         try:
             with open(CONFIG_FILE, "r", encoding="utf-8-sig") as f:
-                saved = json.load(f)
+                saved = decode_config(json.load(f))
                 defaults.update(saved)
+        except CredentialStorageError:
+            raise
         except Exception:
             pass
     return defaults
@@ -125,7 +131,7 @@ def main():
     cfg = load_config()
 
     # 1. Token / password
-    val = input(f"[1/5] Server access password [{cfg['token']}]: ").strip()
+    val = getpass.getpass("[1/5] Server access password (Enter to keep current): ").strip()
     if val:
         cfg["token"] = val
 
@@ -159,7 +165,7 @@ def main():
     print("=" * 70)
     print("                      SETUP COMPLETED SUCCESSFULLY!                    ")
     print("=" * 70)
-    print(f"  Access Password:      {cfg['token']}")
+    print("  Access Password:      saved (hidden)")
     print(f"  Local Address:        http://{cfg['lan_ip']}:{cfg['port']}")
     print(f"  Tailscale Address:    http://{cfg['vpn_ip']}:{cfg['port']}")
     print(f"  WOL Relay:            http://{cfg['wol_relay_ip']}:{cfg['relay_port']}")

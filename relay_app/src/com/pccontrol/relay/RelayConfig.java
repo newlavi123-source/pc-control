@@ -54,7 +54,10 @@ public final class RelayConfig {
         if (sp.contains(K_MAC)) cfg.mac = sp.getString(K_MAC, cfg.mac);
         if (sp.contains(K_PORT)) cfg.port = sp.getInt(K_PORT, cfg.port);
         if (sp.contains(K_PC_LAN)) cfg.pcLanIp = sp.getString(K_PC_LAN, cfg.pcLanIp);
-        if (sp.contains(K_TOKEN)) cfg.token = sp.getString(K_TOKEN, cfg.token);
+        if (sp.contains(K_TOKEN)) {
+            String stored = new RelaySecureStore(sp).get(K_TOKEN);
+            cfg.token = stored == null ? "" : stored;
+        }
         if (sp.contains(K_REQUIRE_TOKEN)) cfg.requireToken = sp.getBoolean(K_REQUIRE_TOKEN, cfg.requireToken);
         if (sp.contains(K_AUTOSTART)) cfg.autostartOnBoot = sp.getBoolean(K_AUTOSTART, true);
         if (sp.contains(K_PC_NAME)) cfg.pcName = sp.getString(K_PC_NAME, cfg.pcName);
@@ -65,11 +68,11 @@ public final class RelayConfig {
 
     public void save(Context ctx) {
         SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        new RelaySecureStore(sp).put(K_TOKEN, token == null ? "" : token.trim());
         sp.edit()
                 .putString(K_MAC, mac == null ? "" : mac.trim())
                 .putInt(K_PORT, port)
                 .putString(K_PC_LAN, pcLanIp == null ? "" : pcLanIp.trim())
-                .putString(K_TOKEN, token == null ? "" : token.trim())
                 .putBoolean(K_REQUIRE_TOKEN, requireToken)
                 .putBoolean(K_AUTOSTART, autostartOnBoot)
                 .putString(K_PC_NAME, pcName == null ? "" : pcName.trim())

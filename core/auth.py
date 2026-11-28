@@ -406,7 +406,7 @@ def legacy_password_allowed() -> bool:
     try:
         return (load_app_config() or {}).get("legacy_password_auth", True) is not False
     except Exception:
-        return True
+        return False
 
 
 def current_session_id() -> str | None:

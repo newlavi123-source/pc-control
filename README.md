@@ -23,6 +23,10 @@ PC Control turns an Android phone into a remote for a Windows PC. Manage music f
 
 The server runs on your PC. A PC Control account is not required. Tailscale is optional and uses its own account and service.
 
+![PC Control local Windows panel](https://raw.githubusercontent.com/newlavi123-source/pc-control/main/assets/control-panel.png)
+
+[Watch a short panel walkthrough](https://github.com/newlavi123-source/pc-control/blob/main/assets/control-panel-demo.webm). Screenshot and video use synthetic demo settings.
+
 ## Features
 
 | | What you can do |
@@ -38,11 +42,11 @@ The interfaces support **English, Ukrainian, and Russian**. Streaming quality de
 
 ## Quick start
 
-**Requirements:** Windows 10/11 x64 and Android 7.0 or newer. The first launch from this repository needs internet access to download the private Python runtime and dependencies. You do not need to install Python system-wide.
+**Requirements:** Windows 10/11 x64 and Android 7.0 or newer. The installer and portable release include Python and dependencies for offline installation. A source checkout downloads its private runtime on first launch. You do not need to install Python system-wide.
 
-1. **Get the Windows files.** [Download this repository as a ZIP](https://github.com/newlavi123-source/pc-control/archive/refs/heads/main.zip), extract it to a writable folder, and run `Launcher.exe`. Keep the files together; the launcher is not a standalone application.
+1. **Install on Windows.** Download and run [PC-Control-Setup.exe](https://github.com/newlavi123-source/pc-control/releases/latest/download/PC-Control-Setup.exe). For a portable installation, extract [PC_Control_Windows.zip](https://github.com/newlavi123-source/pc-control/releases/latest/download/PC_Control_Windows.zip) and run `Launcher.exe`. Keep the extracted files together.
 2. **Complete setup.** The launcher opens the local control panel at `http://127.0.0.1:5055`. Run its setup wizard and start the server. Firewall changes may require administrator approval.
-3. **Install the Android app.** Download [`PC_Control.apk`](https://github.com/newlavi123-source/pc-control/raw/refs/heads/main/PC_Control.apk) on your phone. Android may ask you to allow installation from the browser or file manager you used.
+3. **Install the Android app.** Download [`PC_Control.apk`](https://github.com/newlavi123-source/pc-control/releases/latest/download/PC_Control.apk) on your phone. Android may ask you to allow installation from the browser or file manager you used.
 4. **Pair the phone.** In the panel, open **Phone & Relay → Connect phone · QR**. Scan the QR code with your phone and open the link in PC Control. Keep both devices on the same network for the first connection.
 
 To clone instead of downloading a ZIP:
@@ -96,6 +100,8 @@ PC Control gives paired devices access to your desktop, input, audio, and power 
 
 - **Use a trusted LAN, USB, or Tailscale.** The default server uses HTTP; password authentication does not encrypt that connection. Do not expose the server or control panel directly to the public internet. Tailscale provides an encrypted network connection between participating devices.
 - **Manage device access.** QR pairing uses short-lived, single-use tickets. Paired clients receive individual session tokens that can be revoked from the panel. Failed password attempts are rate-limited.
+- **Protected credential storage.** Windows saves passwords using the current user’s DPAPI key; the Android app uses Android Keystore. The web remote uses HttpOnly cookies for persistence and keeps active tokens in memory. New installations disable direct API access with the master password. Existing installations retain their compatibility setting.
+- **Signed updates.** The updater verifies an Ed25519 signature over the release checksums before trusting the package and manifest. This is separate from Windows Authenticode; Windows executables still have no publisher certificate.
 - **Keep local files private.** `config.json`, saved presets, logs, listening history, screenshots, and Android signing keys belong to your installation and are excluded from Git. Inspect diagnostic reports before sharing them.
 - **Treat personalized APKs as credentials.** APKs built from the panel can include your addresses, MAC address, and password. Do not upload them to a repository or send them to other people. Public APKs must be built with `--clean` and checked before publication.
 - **Review optional features.** Automatic Windows sign-in changes the protection of the local Windows session. Enable it only if appropriate for your PC.
@@ -128,7 +134,9 @@ Open an [issue](https://github.com/newlavi123-source/pc-control/issues) with the
 | `tools/` | Runtime helpers and bundled ADB tools. |
 | `requirements-runtime.lock`, `runtime-source.json` | Pinned runtime dependencies and Python download metadata. |
 
-This repository contains the application files needed to run PC Control and build its Android apps. Local backups, reports, caches, SDK downloads, and user data are excluded. The native Windows helpers are distributed here as binaries.
+Source for all first-party executables is included: C# launchers in `scripts/`, Rust helpers in `media_helper_rs/` and `streamer_rs/`, and Java Android apps. Automated tests are in `tests/`. Local backups, reports, build caches, SDK downloads, and user data are excluded.
+
+See [BUILDING.md](https://github.com/newlavi123-source/pc-control/blob/main/BUILDING.md) for builds and tests, [SECURITY.md](https://github.com/newlavi123-source/pc-control/blob/main/SECURITY.md) for the security model and release verification, and [CHANGELOG.md](https://github.com/newlavi123-source/pc-control/blob/main/CHANGELOG.md) for changes.
 
 ## License
 

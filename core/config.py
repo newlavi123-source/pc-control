@@ -12,6 +12,7 @@ import threading
 import tempfile
 import time
 from pathlib import Path
+from core.secure_config import decode_config, encode_config, CredentialStorageError
 
 # Базовые директории проекта
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -86,6 +87,7 @@ def auto_detect_network_params() -> dict:
     return {
         "auto_network": True,
         "token": gen_token,
+        "legacy_password_auth": False,
         "lan_ip": lan_ip,
         "vpn_ip": vpn_ip,
         "wol_relay_ip": "",
@@ -232,7 +234,7 @@ def load_app_config() -> dict:
         for attempt in range(4):
             try:
                 with open(cfg_file, "r", encoding="utf-8-sig") as f:
-                    data = json.load(f)
+                    data = decode_config(json.load(f))
                 break
             except PermissionError:
                 if attempt == 3:
@@ -244,6 +246,8 @@ def load_app_config() -> dict:
                 _cached_config_mtime = mtime
                 _cached_config_size = size
             return data
+    except CredentialStorageError:
+        raise
     except FileNotFoundError:
         pass
     except Exception:
@@ -258,13 +262,15 @@ def load_app_config() -> dict:
             try:
                 st = cfg_file.stat()
                 with open(cfg_file, "r", encoding="utf-8-sig") as f:
-                    data = json.load(f)
+                    data = decode_config(json.load(f))
                 if isinstance(data, dict):
                     with _cache_lock:
                         _cached_config = copy.deepcopy(data)
                         _cached_config_mtime = st.st_mtime_ns
                         _cached_config_size = st.st_size
                     return data
+            except CredentialStorageError:
+                raise
             except Exception:
                 with _cache_lock:
                     if _cached_config is not None:
@@ -277,7 +283,7 @@ def load_app_config() -> dict:
                 with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=cfg_file.parent,
                                                  prefix="config-", suffix=".tmp", delete=False) as f:
                     tmp_file = Path(f.name)
-                    json.dump(cfg, f, indent=2, ensure_ascii=False)
+                    json.dump(encode_config(cfg), f, indent=2, ensure_ascii=False)
                     f.flush()
                     try:
                         os.fsync(f.fileno())
@@ -302,6 +308,8 @@ def load_app_config() -> dict:
                 _cached_config_size = size
             print("[INFO] Персональный config.json создан с авто-определением параметров сети.")
             return copy.deepcopy(cfg)
+        except CredentialStorageError:
+            raise
         except Exception:
             pass
     with _cache_lock:
@@ -320,7 +328,7 @@ def save_app_config(cfg: dict) -> bool:
             with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=cfg_file.parent,
                                              prefix="config-", suffix=".tmp", delete=False) as f:
                 tmp_file = Path(f.name)
-                json.dump(cfg, f, indent=2, ensure_ascii=False)
+                json.dump(encode_config(cfg), f, indent=2, ensure_ascii=False)
                 f.flush()
                 try:
                     os.fsync(f.fileno())

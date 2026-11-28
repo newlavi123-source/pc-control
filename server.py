@@ -550,7 +550,7 @@ def api_auth_login():
         resp.set_cookie(
             "pc_token",
             session_token,
-            max_age=sessions.IDLE_EXPIRY,
+            max_age=sessions.IDLE_EXPIRY if data.get("remember", True) else None,
             path="/",
             httponly=True,
             samesite="Strict"

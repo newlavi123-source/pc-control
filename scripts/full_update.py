@@ -16,12 +16,17 @@ import urllib.request
 import uuid
 import zipfile
 
+# Normal imports use the installation root. The standalone worker must not import
+# application modules: those files may be in the middle of being replaced.
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 MANIFEST = 'release-manifest.json'
 PACKAGE = 'PC_Control_Windows.zip'
 PENDING = '.pccontrol-update.pending'
 REPOSITORY = 'https://github.com/newlavi123-source/pc-control'
 API = 'https://api.github.com/repos/newlavi123-source/pc-control/releases/latest'
-DIRECTORIES = {'core', 'modules', 'scripts', 'web', 'tools', 'runtime', 'docs', 'chrome_extension', 'relay_app'}
+DIRECTORIES = {'core', 'modules', 'scripts', 'web', 'tools', 'runtime', 'docs', 'chrome_extension', 'android_app', 'relay_app'}
 # unstaller.exe: legacy name of Uninstall.exe, not shipped since 2.5.2. It stays here so that updates
 # from / to releases that still contain it pass validate_manifest().
 ROOT_FILES = {'Launcher.exe', 'Uninstall.exe', 'unstaller.exe', 'version.json', 'PC_Control.apk', 'pc_control.ico', 'server.py', 'open_app.pyw',
@@ -130,9 +135,10 @@ class LegacyReleaseError(ValueError):
 
 
 def remote_release():
+    from core.release_signature import verify_checksums
     release = json.loads(fetch(API))
     assets = {item['name']: item['browser_download_url'] for item in release.get('assets', [])}
-    required = (MANIFEST, PACKAGE, 'SHA256SUMS.txt')
+    required = (MANIFEST, PACKAGE, 'SHA256SUMS.txt', 'SHA256SUMS.txt.sig')
     if not all(name in assets for name in required):
         raise LegacyReleaseError(
             'В релизе ещё нет полного пакета обновления и манифеста. Нужна публикация нового полного релиза.',
@@ -143,8 +149,10 @@ def remote_release():
     urls = {name: release_url(assets[name], name) for name in required}
     if len({url.rsplit('/', 1)[0] for url in urls.values()}) != 1:
         raise ValueError('Release assets belong to different versions')
+    checksum_bytes = fetch(urls['SHA256SUMS.txt'])
+    verify_checksums(checksum_bytes, fetch(urls['SHA256SUMS.txt.sig'], limit=4096))
     checksums = {}
-    for line in fetch(urls['SHA256SUMS.txt']).decode('utf-8-sig').splitlines():
+    for line in checksum_bytes.decode('utf-8-sig').splitlines():
         parts = line.split(None, 1)
         if len(parts) == 2:
             checksums[parts[1].lstrip('*').replace('\\', '/')] = parts[0].lower()

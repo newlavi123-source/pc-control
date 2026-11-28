@@ -25,6 +25,9 @@ for _stream in (sys.stdout, sys.stderr):
         pass
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+from core.secure_config import decode_config
 
 
 def _path_is_plain_ascii(p: Path) -> bool:
@@ -640,7 +643,7 @@ def build(
             cfg = {}
             if cfg_file.exists():
                 try:
-                    cfg = _json.loads(cfg_file.read_text(encoding="utf-8-sig")) or {}
+                    cfg = decode_config(_json.loads(cfg_file.read_text(encoding="utf-8-sig"))) or {}
                 except ValueError:
                     cfg = {}
 

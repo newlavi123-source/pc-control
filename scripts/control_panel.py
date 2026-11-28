@@ -65,6 +65,7 @@ from core.config import (  # noqa: E402
     cors_pattern_too_broad,
 )
 from core.winpaths import sys_exe  # QA R-14: full System32 paths
+from core.secure_config import decode_config, encode_config
 
 
 def save_config_data(cfg):
@@ -80,7 +81,7 @@ def _save_config_data(cfg):
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=CONFIG_FILE.parent,
                                          prefix="config-", suffix=".tmp", delete=False) as f:
             temp_path = Path(f.name)
-            json.dump(cfg, f, indent=2, ensure_ascii=False)
+            json.dump(encode_config(cfg), f, indent=2, ensure_ascii=False)
             f.flush()
             try:
                 os.fsync(f.fileno())
@@ -637,7 +638,7 @@ def _load_config_data() -> dict:
             try:
                 # utf-8-sig: файл, сохранённый Блокнотом/PowerShell с BOM, тоже читается.
                 with open(CONFIG_FILE, "r", encoding="utf-8-sig") as f:
-                    data = json.load(f)
+                    data = decode_config(json.load(f))
                 if not isinstance(data, dict):
                     raise ValueError("config.json must contain a JSON object")
                 if "language" not in data:

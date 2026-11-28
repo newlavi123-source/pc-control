@@ -112,28 +112,15 @@ PC-Control.apk
 /Отчёты/
 /Backup_Before_Rollback_Native_Android/
 /docs/
-/tests/
 /ci/
-/.github/
-/streamer_rs/
 /README.old.md
 /README.ru.old.md
 /benchmark_*.json
 /PC_Control.apk.idsig
 /PC-Control-Setup.exe
-/scripts/Installer.cs
 /scripts/installer.iss
-/scripts/build_installer.py
-/scripts/build_runtime.py
-/scripts/package_windows.py
-/scripts/verify_zip.py
-/scripts/verify_release_consistency.py
-/scripts/release_check.py
 /scripts/test_streaming_pipeline.py
 /scripts/benchmark_*.py
-/scripts/build_launcher.bat
-/scripts/Launcher.cs
-/scripts/Uninstall.cs
 /scripts/updater.bat
 /scripts/2_setup_autologon.cmd
 /scripts/1_install_dependencies.bat
@@ -145,6 +132,24 @@ media_helper_rs/target/
 /android_app/keystore.properties
 /скриншот/
 /ТЕСТ НА ДРУГОМ ПК/
-/android_app/test/
-/media_helper_rs/
 /android_app/classes.dex
+
+# Private release keys and generated development outputs
+/.release-keys/
+/.secrets/
+*.class
+/tests/*.json
+/tests/*.png
+/tests/*.log
+/tests/audit_*.py
+/tests/run_all_650_tests.py
+/.github/workflows/sync-binaries.yml
+
+# Publish automated tests, not one-off local probes.
+/tests/*
+!/tests/test_*.py
+!/tests/conftest.py
+!/tests/*harness.js
+!/tests/acceptance_*.py
+
+/tests/test_batch_*.py

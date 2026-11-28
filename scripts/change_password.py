@@ -5,6 +5,7 @@ PC Control - Quick Server and App Password Utility.
 Updates the shared configuration; clients accept the password in their settings.
 """
 
+import getpass
 import json
 import os
 import sys
@@ -21,6 +22,9 @@ except Exception:
     pass
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+from core.secure_config import decode_config, CredentialStorageError
 CONFIG_FILE = BASE_DIR / "config.json"
 # Пароль хранится только в config.json: веб-пульт и Android-приложение (assets/pc_defaults.json,
 # создаётся build_apk.py) его не содержат (кроме сборки с --embed-token), поэтому менять файлы
@@ -32,8 +36,10 @@ def get_current_token() -> str:
     if CONFIG_FILE.exists():
         try:
             with open(CONFIG_FILE, "r", encoding="utf-8-sig") as f:
-                data = json.load(f)
+                data = decode_config(json.load(f))
                 return str(data.get("token", "")).strip()
+        except CredentialStorageError:
+            raise
         except Exception:
             pass
     return ""
@@ -89,7 +95,7 @@ def main():
     else:
         try:
             prompt_text = "Enter new password (at least 8 characters; press Enter to keep the current one): "
-            entered = input(prompt_text).strip()
+            entered = getpass.getpass(prompt_text).strip()
             if entered:
                 new_token = entered
             else:
