@@ -44,7 +44,7 @@ def main():
         release_raw = archive.read('PC_Control/' + update.MANIFEST)
     base = directory / 'PC_Control'
     panel_port, server_port = free_port(), free_port()
-    config = {'port': server_port, 'relay_port': 5050, 'token': 'update-audit-password', 'language': 'en', 'lan_ip': '127.0.0.1', 'vpn_ip': '', 'wol_relay_ip': '', 'mac_address': 'AA-BB-CC-DD-EE-FF'}
+    config = {'port': server_port, 'relay_port': 5050, 'token': 'update-audit-password', 'language': 'en', 'setup_completed': True, 'lan_ip': '127.0.0.1', 'vpn_ip': '', 'wol_relay_ip': '', 'mac_address': 'AA-BB-CC-DD-EE-FF'}
     (base / 'config.json').write_text(json.dumps(config), encoding='utf-8')
     (base / 'launch_presets.json').write_text('[]\n', encoding='utf-8')
     (base / 'my-notes.txt').write_text('user file must survive', encoding='utf-8')
@@ -54,6 +54,8 @@ def main():
     old['files'][obsolete] = update.digest(base / obsolete)
     (base / 'web/control_panel.html').write_bytes((base / 'web/control_panel.html').read_bytes() + b'\n<!-- previous build -->')
     old['files']['web/control_panel.html'] = update.digest(base / 'web/control_panel.html')
+    (base / 'build-info.json').write_text(json.dumps({'commit':'previous-build', 'date':'2000-01-01T00:00:00+00:00'}), encoding='utf-8')
+    old['files']['build-info.json'] = update.digest(base / 'build-info.json')
     old['revision'] = 'previous-build'
     (base / update.MANIFEST).write_text(json.dumps(identify(old)), encoding='utf-8')
     env = os.environ.copy()
@@ -147,8 +149,10 @@ panel.main()
             page.locator('#btnToggleServer').click()
             page.wait_for_function('currentStatus.server_running && !lifecyclePending', timeout=60000)
             saved = {name: (base / name).read_bytes() for name in ('config.json', 'launch_presets.json', 'my-notes.txt')}
+            page.locator('[data-tab=system]').click()
             with page.expect_response(lambda response: response.url.endswith('/api/action') and response.request.post_data_json.get('action') == 'check_updates', timeout=180000) as check_response:
-                page.locator('[onclick="handleCheckUpdates(this)"]').click()
+                page.locator('[data-tab=system]').click()
+            page.locator('[onclick="handleCheckUpdates(this)"]').click()
             check_result = check_response.value.json()
             assert check_result.get('has_update'), check_result
             page.locator('#updateBanner').wait_for(state='visible', timeout=180000)
@@ -185,6 +189,7 @@ panel.main()
             page.wait_for_function('currentStatus && currentStatus.port')
             page.locator('#btnToggleServer').click()
             page.wait_for_function('currentStatus.server_running && !lifecyclePending', timeout=60000)
+            page.locator('[data-tab=system]').click()
             page.locator('[onclick="handleCheckUpdates(this)"]').click()
             page.locator('#updateBanner').wait_for(state='visible', timeout=180000)
             page.locator('#btnUpdateNow').click()

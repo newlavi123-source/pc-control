@@ -269,7 +269,14 @@ class ControlPanelBrowserAudit(unittest.TestCase):
                     return msg.get("result", {})
 
         cdp("Runtime.enable")
-        time.sleep(0.8)
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            ready = cdp("Runtime.evaluate", {"expression": "document.readyState === 'complete' && typeof fetchStatus === 'function' && typeof currentStatus !== 'undefined' && !!currentStatus", "returnByValue": True})
+            if ready.get("result", {}).get("value") is True:
+                break
+            time.sleep(.2)
+        else:
+            self.fail("Control panel did not finish loading")
 
         audit_js = r"""
         (async () => {
@@ -362,6 +369,7 @@ class ControlPanelBrowserAudit(unittest.TestCase):
         """
 
         res = cdp("Runtime.evaluate", {"expression": audit_js, "awaitPromise": True, "returnByValue": True})
+        self.assertNotIn("exceptionDetails", res, str(res))
         val = res.get("result", {}).get("value")
         self.assertIsNotNone(val, f"Evaluate failed: {res}")
         report = json.loads(val)

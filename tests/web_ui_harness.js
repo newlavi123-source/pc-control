@@ -26,21 +26,33 @@
     ok(tg && tg.textContent.trim() === t('screen_prelaunch_title'), 'prelaunch title only: "' + (tg && tg.textContent.trim()) + '"');
     ok(!/FPS|битрейт|bitrate/i.test(tg.textContent), 'no FPS/bitrate words in prelaunch header');
     ok(body.getBoundingClientRect().height === 0, 'collapsed by default (h=' + body.getBoundingClientRect().height + ')');
+    const motion = getComputedStyle(body).transitionDuration.split(',').some(v => parseFloat(v) > 0);
+    async function settleTransition() {
+      const animations = body.getAnimations();
+      for (const a of animations) a.finish();
+      for (let i = 0; i < 40 && body.style.height !== 'auto' && wrap.classList.contains('open'); i++) await sleep(50);
+      await sleep(80);
+    }
     tg.click();
-    await sleep(120);
-    const midH = body.getBoundingClientRect().height;
-    await sleep(400);
+    const opening = body.getAnimations();
+    if (motion) ok(opening.length > 0, 'opening has a CSS transition');
+    await settleTransition();
     const fullH = body.getBoundingClientRect().height;
     ok(wrap.classList.contains('open') && tg.getAttribute('aria-expanded') === 'true', 'opens on click');
-    ok(midH > 0 && midH < fullH, 'opening is animated (mid=' + midH.toFixed(0) + ' full=' + fullH.toFixed(0) + ')');
-    ok(fullH > 150 && body.style.height === 'auto', 'fully open, auto height after animation (' + fullH.toFixed(0) + ', ' + body.style.height + ')');
+    ok(fullH > 150 && body.style.height === 'auto', 'fully open with adaptive height');
     ok(!!body.querySelector('#screenFpsGroup') && !!body.querySelector('#screenBitrateGroup') && !!body.querySelector('#screenMonGroup'), 'screen/FPS/bitrate inside the block');
     tg.click();
-    await sleep(120);
-    const midC = body.getBoundingClientRect().height;
-    await sleep(400);
-    ok(midC > 0 && midC < fullH, 'closing is animated (mid=' + midC.toFixed(0) + ')');
+    if (motion) ok(body.getAnimations().length > 0, 'closing has a CSS transition');
+    await settleTransition();
     ok(body.getBoundingClientRect().height === 0 && !wrap.classList.contains('open'), 'closed again');
+    // Explicitly exercise the accessibility setting even when the host animates normally.
+    const originalTransition = body.style.transition;
+    body.style.transition = 'none';
+    tg.click();
+    ok(body.style.height === 'auto' && body.getBoundingClientRect().height > 150, 'reduced-motion opens without transitionend');
+    tg.click();
+    ok(body.getBoundingClientRect().height === 0, 'reduced-motion closes');
+    body.style.transition = originalTransition;
 
     // 3. Громкость демонстрации до 200 %
     const sl = document.getElementById('screenVolSlider');

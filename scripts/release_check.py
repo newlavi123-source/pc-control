@@ -409,9 +409,7 @@ def check_zip(base: Path, zip_path: Path, rep: Report, cfg: dict | None = None):
             if low.endswith((".jks", ".keystore")) or low in ("config.json", "android_app/keystore.properties") \
                     or low.startswith("logs/"):
                 forbidden.append(name)
-            if name.startswith("runtime/"):
-                continue  # explicit binary list: the private Python runtime
-            if tracked and name not in tracked and name not in GENERATED_ZIP_FILES and not (
+            if tracked and not name.startswith("runtime/") and name not in tracked and name not in GENERATED_ZIP_FILES and not (
                     name.startswith("tools/") and name[6:].lower() in VC_DLLS_ALLOWED):  # copied from runtime\ (P-1)
                 stray.append(name)
             data = zf.read(item)

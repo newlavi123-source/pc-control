@@ -596,6 +596,11 @@ function togglePrelaunch(){
     wrap.classList.remove('open');
     body.style.height = '0px';
   }
+  // Reduced-motion and system animation settings can disable transitionend entirely.
+  if (!getComputedStyle(body).transitionDuration.split(',').some(v => parseFloat(v) > 0)) {
+    body.style.height = opening ? 'auto' : '0px';
+  }
+
 }
 
 async function setScreenOpt(key, val){

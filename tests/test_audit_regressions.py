@@ -235,27 +235,23 @@ class AuditRegressionTests(unittest.TestCase):
 
     def test_audio_reuses_one_portaudio_instance(self):
         import modules.streaming as st
-        created = []
-        real = st._shared_pyaudio
         import pyaudiowpatch
-
-        orig_init = pyaudiowpatch.PyAudio.__init__
-
-        def counting_init(self, *a, **k):
-            created.append(1)
-            orig_init(self, *a, **k)
-
-        with mock.patch.object(pyaudiowpatch.PyAudio, "__init__", counting_init):
+        pa = mock.Mock()
+        pa.get_default_wasapi_loopback.return_value = {"index": 0, "defaultSampleRate": 48000, "maxInputChannels": 2}
+        # Exercise the real shared-instance cache with a fake audio device, including on CI hosts.
+        with mock.patch.object(st, "_PA_SHARED", None), mock.patch.object(st, "_PA_ACTIVE_STREAMS", 0), \
+                mock.patch.object(pyaudiowpatch, "PyAudio", return_value=pa) as constructor:
             for _ in range(3):
                 with self.server.app.test_request_context(f"/audio?token={self.token}"):
                     resp = st.audio()
+                    self.assertEqual(resp.status_code, 200)
                     it = iter(resp.response)
-                    next(it)  # WAV-заголовок
-                    next(it)  # первые PCM-данные
+                    self.assertEqual(next(it)[:4], b"RIFF")
+                    next(it)
                     resp.response.close()
-        self.assertLessEqual(len(created), 1, "PortAudio must be created at most once for repeated /audio")
-        self.assertEqual(st._PA_ACTIVE_STREAMS, 0, "stream counter must return to zero")
-        self.assertIs(real, st._shared_pyaudio)
+            constructor.assert_called_once()
+            self.assertEqual(st._PA_ACTIVE_STREAMS, 0, "stream counter must return to zero")
+
 
 
 if __name__ == "__main__":

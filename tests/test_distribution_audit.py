@@ -46,6 +46,10 @@ class DistributionAudit(unittest.TestCase):
             path.write_text('fixture', encoding='utf-8')
         with zipfile.ZipFile(self.root / 'PC_Control.apk', 'w') as apk:
             apk.writestr('assets/pc_defaults.json', '{}')
+        for rel in ('runtime/Scripts/cheroot.exe', 'runtime/Lib/site-packages/comtypes/gen/_local_cache.py'):
+            generated = self.root / rel
+            generated.parent.mkdir(parents=True, exist_ok=True)
+            generated.write_text('PRIVATE BUILD PATH')
         (self.root / 'config.json').write_text('PRIVATE TOKEN')
         (self.root / 'launch_presets.json').write_text('PRIVATE PATH')
         (self.root / '.android_sdk').mkdir()
@@ -59,6 +63,7 @@ class DistributionAudit(unittest.TestCase):
             self.assertIn('PC_Control/tools/adb/NOTICE.txt', names)
             self.assertIn('PC_Control/runtime/python.exe', names)
             self.assertNotIn('PC_Control/config.json', names)
+            self.assertFalse(any('/Scripts/' in n or '/comtypes/gen/_local_cache.py' in n for n in names))
             self.assertFalse(any('.jks' in name for name in names))
             self.assertEqual(zf.read('PC_Control/launch_presets.json'), b'[]\n')
             self.assertIsNone(zf.testzip())

@@ -169,6 +169,23 @@ BUILD_ONLY_SCRIPTS = {
 }
 
 
+def runtime_file_allowed(path: Path, runtime: Path) -> bool:
+    parts = path.relative_to(runtime).parts
+    if not path.is_file() or '__pycache__' in parts or path.suffix.lower() in ('.pyc', '.pyo', '.pdb'):
+        return False
+    # pip-generated entry-point launchers embed their build-machine interpreter path.
+    # The application invokes Python modules directly and does not need Scripts/.
+    if parts and parts[0].lower() == 'scripts':
+        return False
+    # comtypes regenerates these per-machine wrappers on demand; never distribute a local cache.
+    lower = [p.lower() for p in parts]
+    if 'comtypes' in lower:
+        i = lower.index('comtypes')
+        if lower[i + 1:i + 2] == ['gen'] and path.name != '__init__.py':
+            return False
+    return True
+
+
 def package(base_dir=BASE_DIR):
     base_dir = Path(base_dir)
     paths = [base_dir / name for name in ROOT_FILES]
@@ -184,8 +201,8 @@ def package(base_dir=BASE_DIR):
                  if p.is_file() and p.suffix.lower() in SOURCE_EXTENSIONS | {".md"})
     paths.extend(base_dir / 'runtime' / name for name in ('python.exe', 'pythonw.exe', 'pccontrol-runtime.json'))
     # QA П-10: no debug symbols (*.pdb, ~83 MB) in the release
-    paths.extend(p for p in (base_dir / 'runtime').rglob('*') if p.is_file()
-                 and '__pycache__' not in p.parts and p.suffix.lower() not in ('.pyc', '.pyo', '.pdb'))
+    paths.extend(p for p in (base_dir / 'runtime').rglob('*')
+                 if runtime_file_allowed(p, base_dir / 'runtime'))
     for folder in ("core", "modules", "scripts", "web"):
         paths.extend(p for p in (base_dir / folder).rglob("*")
                      if p.is_file() and p.suffix.lower() in SOURCE_EXTENSIONS
